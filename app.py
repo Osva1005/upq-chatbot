@@ -1,6 +1,7 @@
 """Chatbot UPQ - Interfaz Streamlit. Uso: streamlit run app.py"""
 import base64
 import html
+import os
 import pickle
 import re
 import time
@@ -40,8 +41,16 @@ def responder(texto):
 
 @st.cache_data
 def logo_base64():
+    """Devuelve el logo en base64, o None si no existe el archivo."""
+    if not os.path.exists(LOGO):
+        return None
     with open(LOGO, "rb") as f:
         return base64.b64encode(f.read()).decode()
+
+
+def logo_html():
+    b64 = logo_base64()
+    return f'<img src="data:image/png;base64,{b64}" alt="UPQ">' if b64 else ""
 
 
 def burbuja(rol, texto, meta=""):
@@ -58,11 +67,11 @@ def reiniciar():
     st.session_state.mensajes = [{"role": "assistant", "content": BIENVENIDA, "meta": ""}]
 
 
-st.set_page_config(page_title="Asistente Virtual UPQ", page_icon=LOGO, layout="wide",
+st.set_page_config(page_title="Asistente Virtual UPQ", page_icon=LOGO if os.path.exists(LOGO) else "🎓", layout="wide",
                    initial_sidebar_state="collapsed")
 
 # ---------------- Estilos ----------------
-ANCHO = "1100px"
+ANCHO = "1280px"
 st.markdown(f"""
 <style>
 /* Quitar elementos nativos de Streamlit */
@@ -72,8 +81,8 @@ header[data-testid="stHeader"] {{ background: transparent; height: 0; }}
 footer {{ visibility: hidden; }}
 
 /* Mismo ancho y márgenes para el contenido y para la caja de escritura */
-.block-container {{ max-width: {ANCHO}; padding: 2.2rem 1.5rem 7rem 1.5rem; }}
-[data-testid="stBottomBlockContainer"] {{ max-width: {ANCHO}; padding: 1rem 1.5rem 1.5rem 1.5rem; }}
+.block-container {{ max-width: {ANCHO}; padding: 2.4rem 2.5rem 7rem 2.5rem; }}
+[data-testid="stBottomBlockContainer"] {{ max-width: {ANCHO}; padding: 1rem 2.5rem 1.5rem 2.5rem; }}
 [data-testid="stBottom"] > div {{ background: #FFFFFF; }}
 
 /* Barra superior bicolor como el aro del logo */
@@ -81,15 +90,12 @@ footer {{ visibility: hidden; }}
   background: linear-gradient(90deg, {GUINDA} 50%, {AZUL} 50%); }}
 
 /* Encabezado */
-.hero {{ display: flex; align-items: center; gap: 18px; padding: 18px 24px; border-radius: 18px;
-  margin-bottom: 22px; background: linear-gradient(120deg, {GUINDA} 0%, {AZUL} 100%);
+.hero {{ display: flex; align-items: center; gap: 22px; padding: 30px 36px; border-radius: 22px;
+  margin-bottom: 26px; background: linear-gradient(120deg, {GUINDA} 0%, {AZUL} 100%);
   box-shadow: 0 8px 24px rgba(27,28,56,.22); }}
-.hero img {{ width: 58px; height: 58px; border-radius: 50%; background: #FFFFFF; padding: 2px; flex-shrink: 0; }}
-.hero h1 {{ margin: 0; padding: 0; color: #FFFFFF; font-size: 1.6rem; font-weight: 800; line-height: 1.15; }}
-.hero p {{ margin: 4px 0 0 0; color: rgba(255,255,255,.85); font-size: .92rem; }}
-.estado {{ margin-left: auto; display: flex; align-items: center; gap: 7px; color: #FFFFFF; font-size: .8rem;
-  background: rgba(255,255,255,.14); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }}
-.estado::before {{ content: ""; width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; }}
+.hero img {{ width: 72px; height: 72px; border-radius: 50%; background: #FFFFFF; padding: 2px; flex-shrink: 0; }}
+.hero h1 {{ margin: 0; padding: 0; color: #FFFFFF; font-size: 2rem; font-weight: 800; line-height: 1.15; }}
+.hero p {{ margin: 6px 0 0 0; color: rgba(255,255,255,.85); font-size: 1rem; }}
 
 /* Burbujas de chat */
 .fila {{ display: flex; margin: 12px 0; }}
@@ -110,20 +116,22 @@ footer {{ visibility: hidden; }}
 
 /* Columna derecha: se queda fija al hacer scroll */
 [data-testid="stColumn"]:has(.panel), [data-testid="column"]:has(.panel) {{
-  position: sticky; top: 1.5rem; align-self: flex-start; }}
-.panel {{ padding: 22px 18px; border-radius: 18px; text-align: center; color: #FFFFFF;
+  position: sticky; top: 1.5rem; align-self: flex-start; transform: translateX(18px); }}
+.panel {{ padding: 24px 20px 48px 20px; border-radius: 18px; text-align: center; color: #FFFFFF;
   background: linear-gradient(180deg, {AZUL} 0%, #2A2B55 100%);
-  box-shadow: 0 8px 24px rgba(27,28,56,.22); margin-bottom: 18px; }}
+  box-shadow: 0 8px 24px rgba(27,28,56,.22); margin-bottom: 20px; }}
 .panel img {{ width: 84px; height: 84px; border-radius: 50%; background: #FFFFFF; padding: 3px;
   box-shadow: 0 0 0 4px rgba(255,255,255,.25); }}
 .panel h3 {{ color: #FFFFFF; margin: 12px 0 6px 0; padding: 0; font-size: 1.08rem; }}
-.panel p {{ color: rgba(255,255,255,.85); font-size: .86rem; line-height: 1.5; margin: 0 0 10px 0; }}
+.panel p {{ color: rgba(255,255,255,.85); font-size: .88rem; line-height: 1.55; margin: 0 0 18px 0; }}
 .panel .lema {{ color: rgba(255,255,255,.6); font-size: .7rem; letter-spacing: 1.5px; text-transform: uppercase; }}
 .contacto {{ font-size: .78rem; color: #8A8A99; text-align: center; margin-top: 10px; line-height: 1.5; }}
 .contacto a {{ color: {GUINDA}; text-decoration: none; font-weight: 600; }}
 
 /* Botón borrar conversación */
-.st-key-borrar button {{ width: 100%; border: 1.5px solid {GUINDA}; color: {GUINDA}; background: #FFFFFF;
+.st-key-borrar, .st-key-borrar .stButton {{ display: flex; justify-content: center; width: 100%; }}
+.st-key-borrar button p {{ font-size: 1.02rem; font-weight: 600; }}
+.st-key-borrar button {{ width: 90%; min-height: 48px; padding: 10px 18px; font-size: 1.02rem; border: 1.5px solid {GUINDA}; color: {GUINDA}; background: #FFFFFF;
   border-radius: 999px; font-weight: 600; transition: all .15s ease; }}
 .st-key-borrar button:hover {{ background: {GUINDA}; color: #FFFFFF; border-color: {GUINDA}; }}
 
@@ -135,8 +143,8 @@ footer {{ visibility: hidden; }}
   .hero {{ padding: 14px 16px; gap: 12px; }}
   .hero img {{ width: 44px; height: 44px; }}
   .hero h1 {{ font-size: 1.25rem; }}
-  .estado {{ display: none; }}
-  [data-testid="stColumn"]:has(.panel), [data-testid="column"]:has(.panel) {{ position: static; }}
+  [data-testid="stColumn"]:has(.panel), [data-testid="column"]:has(.panel) {{ position: static; transform: none; }}
+  .block-container, [data-testid="stBottomBlockContainer"] {{ padding-left: 1rem; padding-right: 1rem; }}
 }}
 </style>
 <div class="barra-upq"></div>
@@ -145,12 +153,11 @@ footer {{ visibility: hidden; }}
 # ---------------- Encabezado ----------------
 st.markdown(f"""
 <div class="hero">
-  <img src="data:image/png;base64,{logo_base64()}" alt="UPQ">
+  {logo_html()}
   <div>
     <h1>Asistente Virtual UPQ</h1>
     <p>Universidad Politécnica de Querétaro · Preguntas frecuentes</p>
   </div>
-  <div class="estado">En línea</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -166,7 +173,7 @@ col_chat, col_menu = st.columns([2.7, 1], gap="large")
 with col_menu:
     st.markdown(f"""
     <div class="panel">
-      <img src="data:image/png;base64,{logo_base64()}" alt="UPQ">
+      {logo_html()}
       <h3>¿En qué te ayudo?</h3>
       <p>Respondo dudas sobre carreras, admisión, becas, trámites, transporte y calendario de la UPQ.</p>
       <div class="lema">Formando talento automotriz</div>
